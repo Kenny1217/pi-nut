@@ -1,0 +1,59 @@
+---
+
+- name: Configure Raspberry Pi with NUT
+  hosts: nut
+  become: true
+
+  handlers:
+    - import_tasks: ../handlers/main.yaml
+
+  vars_files:
+    - ../vars/main.yaml
+    - ../vars/secrets.yaml
+
+  tasks:
+
+    - name: Update and upgrade apt packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: yes
+        cache_valid_time: 86400
+    
+    - name: Install NUT package
+      ansible.builtin.apt:
+        name:
+          - nut
+        state: present
+    
+    - name: Reload udev rules
+      ansible.builtin.command: udevadm control --reload-rules
+      changed_when: true
+
+    - name: Trigger udev for USB devices
+      ansible.builtin.command: udevadm trigger --action=add --subsystem-match=usb
+      changed_when: true
+
+    - name: Deploy NUT config files
+      ansible.builtin.template:
+        src: "../templates/{{ item }}.j2"
+        dest: "/etc/nut/{{ item }}"
+        owner: nut
+        group: nut
+        mode: 0640
+      loop:
+        - nut.conf
+        - ups.conf
+        - upsd.conf
+        - upsd.users
+        - upsmon.conf
+      notify: Restart services
+
+    - name: Enable services
+      ansible.builtin.services:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - nut-driver-enumerator
+        - nut-monitor
+        - nut-server

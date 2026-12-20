@@ -1,0 +1,10 @@
+---
+
+- name: Restart services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - nut-driver-enumerator
+    - nut-monitor
+    - nut-server
