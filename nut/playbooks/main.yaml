@@ -49,7 +49,7 @@
       notify: Restart services
 
     - name: Enable services
-      ansible.builtin.services:
+      ansible.builtin.service:
         name: "{{ item }}"
         state: started
         enabled: true
